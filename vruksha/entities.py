@@ -7,12 +7,30 @@ __all__ = ['GEN_SP', 'CITE', 'norm_ent', 'extract_typed', 'norm_cite', 'cites']
 import re, json
 from functools import lru_cache
 from fastcore.all import first
+from litesearch.sanskrit import roman_fold, DEVANAGARI
 
 @lru_cache(1<<16)
 def _toks(s): return frozenset(re.findall(r'[A-Za-z0-9]+', (s or '').lower()))
 @lru_cache(1<<16)
 def _acr(s):  return ''.join(w[0] for w in (s or '').split() if w)
 def _nums(s): return frozenset(re.findall(r'\d+', s or ''))
+def _scheme(s): return 'deva' if DEVANAGARI.search(s) else 'ascii' if s.isascii() else 'iast'
+def _cons(k): return re.sub('[aeiou]', '', k)
+def _edits(a, b):
+    "Levenshtein distance."
+    prev = list(range(len(b)+1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1): cur.append(min(prev[j]+1, cur[j-1]+1, prev[j-1]+(ca != cb)))
+        prev = cur
+    return prev[-1]
+def _roman_ok(a, b):
+    "One-word names in two romanisations (Bhīṣma, Bheeshma). Two diacritic or two Devanagari spellings that differ are two names."
+    if len(a.split()) != 1 or len(b.split()) != 1 or _scheme(a) == _scheme(b) != 'ascii': return False
+    ka, kb = roman_fold(a), roman_fold(b)
+    if ka == kb: return True
+    n = max(len(ka), len(kb))   # past 7 letters, one vowel edit with the consonants, first and last letters kept
+    return n >= 7 and ka[0] == kb[0] and ka[-1] == kb[-1] and _cons(ka) == _cons(kb) and _edits(ka, kb) <= n // 7
 def _lex_ok(a, b, lex=0.34, cover=0.5):
     "Guard a proposed merge: token/acronym overlap AND identical numbers, so 'python 3.11' never eats '3.12'."
     if a == b: return True
@@ -20,7 +38,7 @@ def _lex_ok(a, b, lex=0.34, cover=0.5):
     if A and B:
         inter = len(A & B)
         ok = ((inter == min(len(A), len(B)) and inter/max(len(A), len(B)) >= cover) or inter/(len(A)+len(B)-inter) >= lex)
-    if not ok and not (_acr(a) == b.lower() or _acr(b) == a.lower()): return False
+    if not ok and not (_acr(a) == b.lower() or _acr(b) == a.lower() or _roman_ok(a, b)): return False
     return _nums(a) == _nums(b)
 
 def norm_ent(name, canon=None):

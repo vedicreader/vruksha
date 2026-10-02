@@ -25,7 +25,8 @@ db.graph_search('how does resolution work', qemb)  # hybrid + a typed-edge walk
 
 Priming stops most duplicates; [`resolve_entities`](https://vedicreader.github.io/vruksha/build.html#resolve_entities) merges the rest. Embedding similarity alone
 merges `python 3.11` into `python 3.12`, so every merge passes [`_lex_ok`](https://vedicreader.github.io/vruksha/entities.html#_lex_ok) first: token overlap or a
-matching acronym, and identical numbers.
+matching acronym or, for a one-word name, the same romanisation key (`Bhīṣma`, `Bheeshma`,
+`भीष्म`), and identical numbers.
 
 ``` python
 from vruksha.entities import _lex_ok
