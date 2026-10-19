@@ -11,7 +11,7 @@ from litesearch.core import rrf_all, sql_in
 @patch
 def graph_search(self:Database, q:str, emb:bytes, store:str='store', prefix:str=None,
                  limit:int=10, seedk:int=8, graph_w:float=1.0):
-    "Hybrid seed, walk one relation hop to neighbour entities, pull their chunks, RRF-fuse. LLM-built typed graph."
+    "Hybrid search on `q` and `emb`, widened with the chunks one edge away from the top hits, the two lists fused by reciprocal rank."
     g = self.get_graph(store, prefix)
     base = self.search(q, emb, columns=['id','node_id'], limit=50, table_name=store) or []
     seeds = [h['id'] for h in base[:seedk]]
@@ -24,7 +24,7 @@ def graph_search(self:Database, q:str, emb:bytes, store:str='store', prefix:str=
     return rrf_all([base, [dict(id=i, node_id=node.get(i)) for i in leg_ids]], k=60, limit=limit, id_key='id', weights=[1.0, graph_w])
 
 def graph_stats(db, store='store', prefix=None):
-    "Row counts and the highest-degree entities of a built graph."
+    "The number of entities, mentions and edges in the graph, with the ten entities that have the most edges."
     g = db.get_graph(store, prefix)
     deg = {}
     for e in g.edges(select='src, dst'):

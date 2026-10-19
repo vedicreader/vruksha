@@ -10,7 +10,7 @@ from litesearch import DTYPE
 from .entities import norm_ent, extract_typed, _lex_ok
 
 def graph_write(db, chunks, results, store='store', prefix=None, seed_fn=None, canon=None):
-    "Upsert entities/mentions/edges from typed results. `seed_fn`/`canon` add and canonicalize a corpus's structured citations. Upsert, so it augments."
+    "Write the entities, mentions and edges in `extract_typed` results to the graph tables, adding to what is there, and return how many of each were written."
     from fastcore.all import first
     g = db.get_graph(store, prefix); by = {c['id']:c for c in chunks}
     ents, mens, edges = {}, {}, {}
@@ -36,7 +36,7 @@ def graph_write(db, chunks, results, store='store', prefix=None, seed_fn=None, c
     return dict(entities=len(ents), mentions=len(mens), edges=len(edges))
 
 def embed_entities(db, store='store', emb_fn=None, prefix=None):
-    "Embed entity names that lack a vector, then rebuild the entity ANN index. Incremental."
+    "Embed every entity name that has no vector yet, rebuild the entity ANN index, and return how many names were embedded."
     assert emb_fn, 'emb_fn is required'
     g = db.get_graph(store, prefix); rows = [r for r in g.entities(select='id, content, embedding') if not r['embedding']]
     for r, v in zip(rows, emb_fn([r['content'] for r in rows]) if rows else []):
@@ -44,13 +44,13 @@ def embed_entities(db, store='store', emb_fn=None, prefix=None):
     g.entities.rebuild_index(); return len(rows)
 
 def prime(db, store, emb, k=12, prefix=None):
-    "Existing entity names nearest a chunk vector, so the model reuses them instead of duplicating."
+    "The names of the `k` entities already in the graph that lie nearest to the chunk embedding `emb`."
     g = db.get_graph(store, prefix); m = db._ann_meta(f'{g.prefix}entities')
     if not (m and m['ndim']): return []
     return [r['content'] for r in g.entities.ann_search(emb, columns=['content'], limit=k, dtype=DTYPE)]
 
 def new_chunk_ids(db, store='store', prefix=None):
-    "Chunk ids with no non-topic mention: what an incremental `build_graph` still has to extract."
+    "The ids of the chunks in `store` that have no mention of any entity other than a topic, which are the ones still to be extracted."
     g = db.get_graph(store, prefix); p = g.prefix
     seen = {r['c'] for r in db.q(f"select distinct m.chunk_id c from {p}mentions m "
                                  f"join {p}entities e on e.id=m.entity_id where e.kind!='topic'")}
@@ -60,7 +60,7 @@ def _uf(parent, x):
     while parent[x] != x: parent[x] = parent[parent[x]]; x = parent[x]
     return x
 def resolve_entities(db, store='store', prefix=None, k=8):
-    "Merge near-duplicate entities priming still split: ANN proposes, `_lex_ok` decides, mentions/edges repoint. Conservative by design."
+    "Merge entities of the same kind that are near neighbours in the ANN index and pass `_lex_ok`, and return how many were merged away."
     g = db.get_graph(store, prefix); p = g.prefix
     ents = {r['id']:r for r in g.entities(select='id, rowid as rowid, content, kind, freq, embedding') if r['embedding']}
     if len(ents) < 2: return dict(merged=0)
@@ -88,7 +88,7 @@ def resolve_entities(db, store='store', prefix=None, k=8):
     return dict(merged=merged)
 
 def build_graph(db, chat, emb_fn, store='store', prefix=None, batch=200, seed_fn=None, canon=None, prime_k=12, resolve=True):
-    "Typed graph over new chunks of a litesearch store: prime, extract via `chat`, write, embed, resolve. Incremental; caller injects chat and emb_fn."
+    "Extract, write and embed the entities of every chunk in `store` that is not yet in the graph, then merge duplicates, and return the counts."
     g = db.get_graph(store, prefix); new = new_chunk_ids(db, store, prefix)
     if not new: return dict(entities=0, mentions=0, edges=0, new=0)
     cols = 'id, heading, content' if 'heading' in {c.name for c in db.t[store].columns} else 'id, content'

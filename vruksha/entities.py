@@ -42,7 +42,7 @@ def _lex_ok(a, b, lex=0.34, cover=0.5):
     return _nums(a) == _nums(b)
 
 def norm_ent(name, canon=None):
-    "Canonical entity name: `canon(name)` when it matches, else lowercased and whitespace-collapsed."
+    "The name an entity is stored under: `canon(name)` when that gives a value, else the name lowercased with its spaces collapsed."
     return (canon(name) if canon else None) or ' '.join((name or '').lower().split())
 
 GEN_SP = """Extract a typed knowledge graph from one chunk of any document (paper, book, scripture, playbook, contract).
@@ -65,7 +65,7 @@ def _parse_json(txt):
     return {}
 
 def extract_typed(chunks, chat, hints=None):
-    "Per chunk {id, summary, entities, relations} via `chat.oneshot(user, sp=GEN_SP)`. `hints[i]` primes reuse of existing names."
+    "Ask `chat` for the summary, typed entities and relations of each chunk, returning one `{id, summary, entities, relations}` dict per chunk."
     out = []
     for i, c in enumerate(chunks):
         user = f"CHUNK:\n# {c.get('heading') or ''}\n{(c['content'] or '')[:1400]}"
@@ -86,10 +86,10 @@ CITE = [
     (re.compile(r'\b(Regulation|Directive)s?\s*\((?:EU|EC|EEC)\)\s*(?:No\s*)?(\d+/\d+)', re.I), lambda m: f'{m.group(1).title()} {m.group(2)}'),
 ]
 def norm_cite(name):
-    "Canonical form of a structured legal citation, or None. Pass as `canon=` for a legal corpus."
+    "The canonical form of the first legal citation in `name`, such as `Article 3` for `Article 3(1)`, or None when it has none."
     for pat, f in CITE:
         if (m := pat.search(str(name))): return f(m)
     return None
 def cites(text):
-    "Every structured citation in a span, deduped. Pass as `seed_fn=` to seed refers_to edges for a legal corpus."
+    "Every legal citation in `text`, in canonical form, each listed once."
     return list(dict.fromkeys(f(m) for pat, f in CITE for m in pat.finditer(text or '')))
