@@ -21,7 +21,7 @@ classifiers = [
 ]
 dependencies = [
     "fastcore>=2.2.15",
-    "litesearch>=0.1.36",
+    "litesearch>=0.1.61",
     "numpy",
 ]
 

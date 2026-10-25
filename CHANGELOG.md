@@ -2,6 +2,9 @@
 
 <!-- do not remove -->
 
+## 0.1.2
+Needs litesearch>=0.1.61. litesearch 0.1.61 loads adhara, a native SQLite extension, into each connection. It also sets `ORT_DISABLE_TELEMETRY=1`, which stops an onnxruntime thread that could abort a process at exit.
+
 ## 0.1.1
 `_lex_ok` merges a one-word name across romanisations through litesearch's `roman_fold`: Yudhiṣṭhira, Yudhishthira and yudhistra; Bhīṣma, Bheeshma, Bhishma and भीष्म. Two diacritic or two Devanagari spellings that differ stay apart (Rāma, Rāmā), and a near miss needs 7+ letters, the same consonants and end letters (Arjuna and Aruna stay apart). Needs litesearch>=0.1.36.
 
