@@ -3,12 +3,12 @@
 # %% auto #0
 __all__ = ['MIN_PARALLEL_CHUNKS', 'build_graph', 'resolve_entities', 'cooccur_edges']
 
-# %% ../nbs/01_build.ipynb #ab82e9d12af8898f
+# %% #ab82e9d12af8898f
 import ast, math, re, sys
 from functools import lru_cache
 import numpy as np
 from fastcore.all import AttrDict, L, Path, chunked, defaults, first, ifnone, merge, patch, store_attr
-from fastcore.parallel import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from fastlite import Database
 from apswutils.db import Table
 from multiprocessing import get_context
@@ -19,7 +19,7 @@ from litesearch.utils import hash_embed
 from .entities import (_acr, _jac, _lex_ok, _norm, _nums, _sentences, _toks, _yake_terms,
                               code_entities, prose_windows, text_entities)
 
-# %% ../nbs/01_build.ipynb #8e1af70983a03a3f
+# %% #8e1af70983a03a3f
 _CODE_TYPES = {'FunctionDef','AsyncFunctionDef','ClassDef'}
 
 def _is_code(chunk):
@@ -95,7 +95,7 @@ def _n_workers(n, n_workers):
     if n_workers is not None: return n_workers
     return 0 if n < MIN_PARALLEL_CHUNKS else defaults.cpus
 
-# %% ../nbs/01_build.ipynb #bd12970f219d8213
+# %% #bd12970f219d8213
 class _WindowStore:
     '''Co-occurrence windows kept in a SQLite table instead of a python list.
     The table is TEMP: scratch for one build does not belong in the shared schema, where creating
@@ -287,7 +287,7 @@ def build_graph(db,                  # Database with a chunk store
     return dict(entities=len(rows), mentions=n_mens, edges=len(edges), windows=n_wins)
 
 
-# %% ../nbs/01_build.ipynb #f1e0bc8fd1ac5d91
+# %% #f1e0bc8fd1ac5d91
 _EXACT_KINDS = ('symbol', 'module', 'topic')   # names that are already canonical — never merge these
 
 def _uf_find(par, x):
@@ -413,7 +413,7 @@ def _collapse_edges(db, g, canon):
     return len(agg)
 
 
-# %% ../nbs/01_build.ipynb #dd02940510f58745
+# %% #dd02940510f58745
 def cooccur_edges(db,                 # Database
                   store='store',      # chunk store
                   prefix=None,        # graph table prefix

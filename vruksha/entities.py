@@ -3,12 +3,12 @@
 # %% auto #0
 __all__ = ['code_entities', 'prose_windows', 'text_entities']
 
-# %% ../nbs/00_entities.ipynb #ab82e9d12af8898f
+# %% #ab82e9d12af8898f
 import ast, math, re, sys
 from functools import lru_cache
 import numpy as np
 from fastcore.all import AttrDict, L, Path, chunked, defaults, first, ifnone, merge, patch, store_attr
-from fastcore.parallel import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from fastlite import Database
 from apswutils.db import Table
 from multiprocessing import get_context
@@ -17,7 +17,7 @@ from litesearch.core import (sql_in, rowid_sel, content_id, NP_DTYPE, process_co
 from litesearch.topics import get_graph
 from litesearch.utils import hash_embed
 
-# %% ../nbs/00_entities.ipynb #673ffc3a5da7b038
+# %% #673ffc3a5da7b038
 _DET = re.compile(r'^(the|a|an|this|that|these|those|its|their|our|your|his|her)\s+', re.I)
 _WS  = re.compile(r'\s+')
 _PRON = {'it','its','we','our','they','their','he','she','you','i','me','us','them','this','that',
@@ -25,7 +25,7 @@ _PRON = {'it','its','we','our','they','their','he','she','you','i','me','us','th
 _TOK = re.compile(r'[a-z0-9]+')
 _NUM = re.compile(r'\d+')
 
-# %% ../nbs/00_entities.ipynb #109cd07acfcb6b94
+# %% #109cd07acfcb6b94
 def _norm(s):
     'Canonical surface form for a mention; None when the phrase is not entity-like.'
     if not s: return None
@@ -62,7 +62,7 @@ def _jac(a, b):
     u = len(A) + len(B) - len(A & B)
     return len(A & B) / u if u else 0.0
 
-# %% ../nbs/00_entities.ipynb #7710055a5e8346fe
+# %% #7710055a5e8346fe
 def _lex_ok(a, b, lex=0.34, cover=0.5):
     '''Lexical guard on a proposed merge.'''
     if a == b: return True
@@ -75,7 +75,7 @@ def _lex_ok(a, b, lex=0.34, cover=0.5):
     if not ok and not (_acr(a) == b.lower() or _acr(b) == a.lower()): return False
     return _nums(a) == _nums(b)
 
-# %% ../nbs/00_entities.ipynb #5952ad1336601711
+# %% #5952ad1336601711
 _PY_SKIP = {'self','cls','super','print','len','str','int','float','bool','list','dict','set','tuple',
             'range','enumerate','zip','map','filter','isinstance','getattr','setattr','hasattr','type',
             'format','join','append','get','items','keys','values','open','sorted','sum','min','max'}
@@ -106,7 +106,7 @@ def code_entities(chunk):
     keep = lambda s: s and s not in _PY_SKIP and not s.startswith('_') and len(s) > 2
     return _def_name(chunk), calls.filter(keep).unique(), imps.filter(keep).unique()
 
-# %% ../nbs/00_entities.ipynb #d337238a913ea5d3
+# %% #d337238a913ea5d3
 def _yake_terms(text, topk=12):
     'Keyphrases via yake — zero model, zero labels, and the default prose extractor.'
     try: from yake import KeywordExtractor
