@@ -43,6 +43,7 @@ path = "vruksha/__init__.py"
 
 [tool.fastship]
 ship-path = "nbs"
+branch = "claude/vishalakshi-simplification-9c61ko"
 math = "dollars"
 title = "vruksha"
 site-url = "https://vedicreader.github.io/vruksha"
