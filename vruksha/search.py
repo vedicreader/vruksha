@@ -3,12 +3,12 @@
 # %% auto #0
 __all__ = ['graph_stats']
 
-# %% ../nbs/02_search.ipynb #ab82e9d12af8898f
+# %% #ab82e9d12af8898f
 import ast, math, re, sys
 from functools import lru_cache
 import numpy as np
 from fastcore.all import AttrDict, L, Path, chunked, defaults, first, ifnone, merge, patch, store_attr
-from fastcore.parallel import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from fastlite import Database
 from apswutils.db import Table
 from multiprocessing import get_context
@@ -18,7 +18,7 @@ from litesearch.topics import get_graph
 from litesearch.utils import hash_embed
 from .build import build_graph, resolve_entities, cooccur_edges
 
-# %% ../nbs/02_search.ipynb #a380070d2dd9d9da
+# %% #a380070d2dd9d9da
 def _adjacency(g, nodes, hops=2, max_nodes=4000):
     '''BFS the edge table out to `hops` from `nodes`; returns an undirected dict-of-dict adjacency.
 
@@ -83,7 +83,7 @@ def _ppr(adj, seeds, damping=0.85, iters=12):
         r = np.bincount(dst, weights=r[src]*wt, minlength=n) + rest
     return {k: float(r[i]) for k, i in order.items() if r[i]}
 
-# %% ../nbs/02_search.ipynb #66f98425ed3e448
+# %% #66f98425ed3e448
 def _canon_mentions(g,                # graph tables from `get_graph`
                     col,              # 'chunk_id' or 'entity_id' — the side being filtered
                     vals,             # values to filter on
@@ -99,7 +99,7 @@ def _canon_mentions(g,                # graph tables from `get_graph`
         out += con.execute(f"{sel} where {sql_in('m.'+col, b)}").fetchall()
     return out
 
-# %% ../nbs/02_search.ipynb #fba9515fca9c5b56
+# %% #fba9515fca9c5b56
 def _leg(db, g, seeds_from, cols, table_name, limit, hops, damping, iters, use_canon):
     'Chunks the walk reaches, ranked by PPR mass. Empty at every dead end, which RRF then ignores.'
     if not seeds_from: return []
@@ -151,7 +151,7 @@ def graph_search(self:Database,
     return rrf_all([fts, vec, leg], rrf_k, limit, weights=[1.0, 1.0, graph_w])
 
 
-# %% ../nbs/02_search.ipynb #96b2124dafe08d01
+# %% #96b2124dafe08d01
 def graph_stats(db, store='store', prefix=None):
     'Row counts and top-degree nodes for a built graph.'
     g = db.get_graph(store, prefix)

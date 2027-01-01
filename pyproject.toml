@@ -29,11 +29,9 @@ dependencies = [
 Repository = "https://github.com/vedicreader/vruksha"
 Documentation = "https://vedicreader.github.io/vruksha/"
 
-[project.entry-points.nbdev]
+
+[project.entry-points.fastship]
 vruksha = "vruksha._modidx:d"
-
-[tool.nbdev]
-
 [tool.hatch.build.targets.wheel]
 packages = ["vruksha"]
 
@@ -43,5 +41,14 @@ include = ["/vruksha", "/README.md", "/pyproject.toml"]
 [tool.hatch.version]
 path = "vruksha/__init__.py"
 
+[tool.fastship]
+ship-path = "nbs"
+math = "dollars"
+title = "vruksha"
+site-url = "https://vedicreader.github.io/vruksha"
+description = "an entity graph over a litesearch store: extraction, resolution, and a PageRank search leg"
+open-graph = true
+twitter-card = true
+toc = true
 [dependency-groups]
-dev = ["ipykernel>=7.3.0", "nbdev>=3.3.4", "notebook>=7.6.1"]
+dev = ["ipykernel>=7.3.0", "fastship>=0.1.56; python_version >= '3.11'", "notebook>=7.6.1"]
